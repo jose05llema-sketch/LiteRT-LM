@@ -127,6 +127,12 @@ namespace litert::lm {
 absl::StatusOr<std::optional<SpeculativeDecodingMode>>
 ParseSpeculativeDecodingFlag(absl::string_view value);
 
+class ExecutorSettingsBase;
+
+// Applies non-empty `--litert_dispatch_lib_dir` and `--litert_compiler_lib_dir`
+// flag values to `executor_settings`.
+void ApplyLiteRtLibDirFlags(ExecutorSettingsBase& executor_settings);
+
 }  // namespace litert::lm
 
 #endif  // THIRD_PARTY_ODML_LITERT_LM_RUNTIME_ENGINE_SHARED_FLAGS_H_
