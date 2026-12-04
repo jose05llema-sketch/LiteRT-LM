@@ -37,10 +37,16 @@ jobs:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
           NDK_PATH: ${{ steps.ndk.outputs.ndk-path }}
         run: bazelisk build $BAZEL_FLAGS //kotlin/java/com/google/ai/edge/litertlm:litertlm-android
+      - name: Build JNI library
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          NDK_PATH: ${{ steps.ndk.outputs.ndk-path }}
+        run: bazelisk build $BAZEL_FLAGS //kotlin/java/com/google/ai/edge/litertlm/jni:litertlm_jni
       - name: Assemble outputs
         if: always()
         run: |
           mkdir -p out/lib/arm64-v8a
+          ls -lL bazel-bin/kotlin/java/com/google/ai/edge/litertlm/jni/ || true
           find -L bazel-bin/kotlin -type f \( -name '*.jar' -o -name '*.so' \) -exec ls -l {} \;
           cp -L bazel-bin/runtime/engine/litert_lm_main out/ || true
           find -L bazel-bin/kotlin -type f -name '*.jar' -exec cp -L {} out/ \; || true
