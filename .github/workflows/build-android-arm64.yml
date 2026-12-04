@@ -1,0 +1,45 @@
+name: Build-Android-ARM64
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout (with LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Install Bazelisk
+        run: sudo npm install -g @bazel/bazelisk
+      - name: Setup Android NDK r28b
+        id: ndk
+        uses: nttld/setup-ndk@ed92fe6cadad69be94a966a7ee3271275e62f779 # v1.6.0
+        with:
+          ndk-version: r28b
+      - name: Build native demo (documented target)
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          NDK_PATH: ${{ steps.ndk.outputs.ndk-path }}
+        run: bazelisk build --config=android_arm64 //runtime/engine:litert_lm_main
+      - name: Build Kotlin AAR (may need adjustments)
+        continue-on-error: true
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          NDK_PATH: ${{ steps.ndk.outputs.ndk-path }}
+        run: bazelisk build --config=android_arm64 //kotlin/java/com/google/ai/edge/litertlm:litertlm-android
+      - name: Collect outputs
+        if: always()
+        run: |
+          mkdir -p out
+          cp -L bazel-bin/runtime/engine/litert_lm_main out/ || true
+          find bazel-bin/kotlin -name '*.aar' -exec cp -L {} out/ \; || true
+          ls -lh out
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-arm64-build
+          path: out/
