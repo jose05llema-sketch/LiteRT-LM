@@ -120,6 +120,10 @@ jobs:
           else
             echo "audit.sh not found, skipping"
           fi
+      - name: Verify no Google litertlm-android AAR in dependencies
+        run: |
+          cd litertdemo
+          gradle :app:dependencies --configuration releaseRuntimeClasspath 2>/dev/null | grep -E "com\.google\.ai\.edge\.litertlm:litertlm-android" && { echo "ERROR: Google litertlm-android AAR found in releaseRuntimeClasspath!"; exit 1; } || echo "OK: Google litertlm-android AAR NOT in dependencies"
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
