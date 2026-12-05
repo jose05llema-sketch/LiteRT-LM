@@ -124,6 +124,12 @@ jobs:
         run: |
           cd litertdemo
           gradle :app:dependencies --configuration releaseRuntimeClasspath 2>/dev/null | grep -E "com\.google\.ai\.edge\.litertlm:litertlm-android" && { echo "ERROR: Google litertlm-android AAR found in releaseRuntimeClasspath!"; exit 1; } || echo "OK: Google litertlm-android AAR NOT in dependencies"
+      - name: Verify APK package name
+        run: |
+          cd litertdemo
+          APK=$(find app/build/outputs/apk -name '*.apk' | head -1)
+          echo "APK: $APK"
+          aapt2 dump badging "$APK" | grep -E "^package: name='com\.mi\.litertdemo\.fork'" && echo "OK: package name is com.mi.litertdemo.fork" || { echo "ERROR: package name is NOT com.mi.litertdemo.fork"; exit 1; }
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
