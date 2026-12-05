@@ -73,6 +73,8 @@ jobs:
         with:
           name: android-arm64-build
           path: litertdemo/artifacts
+      - name: Debug artifact contents
+        run: ls -la litertdemo/artifacts/
       - name: Prepare litertdemo with artifacts
         run: |
           cd litertdemo
