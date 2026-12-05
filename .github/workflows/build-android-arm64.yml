@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      BAZEL_FLAGS: --config=android_arm64 --disk_cache=/home/runner/.cache/bazel-disk
+      BAZEL_FLAGS: --config=android_arm64 --disk_cache=/home/runner/.cache/bazel-disk --repository_cache=/home/runner/.cache/bazel-disk/repos
     steps:
       - name: Checkout (with LFS)
         uses: actions/checkout@v4
@@ -31,17 +31,17 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
           NDK_PATH: ${{ steps.ndk.outputs.ndk-path }}
-        run: bazelisk build $BAZEL_FLAGS //runtime/engine:litert_lm_main
+        run: for i in 1 2 3; do bazelisk build $BAZEL_FLAGS //runtime/engine:litert_lm_main && break; [ $i = 3 ] && exit 1; sleep 30; done
       - name: Build Kotlin target
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
           NDK_PATH: ${{ steps.ndk.outputs.ndk-path }}
-        run: bazelisk build $BAZEL_FLAGS //kotlin/java/com/google/ai/edge/litertlm:litertlm-android
+        run: for i in 1 2 3; do bazelisk build $BAZEL_FLAGS //kotlin/java/com/google/ai/edge/litertlm:litertlm-android && break; [ $i = 3 ] && exit 1; sleep 30; done
       - name: Build JNI library
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
           NDK_PATH: ${{ steps.ndk.outputs.ndk-path }}
-        run: bazelisk build $BAZEL_FLAGS //kotlin/java/com/google/ai/edge/litertlm/jni:litertlm_jni
+        run: for i in 1 2 3; do bazelisk build $BAZEL_FLAGS //kotlin/java/com/google/ai/edge/litertlm/jni:litertlm_jni && break; [ $i = 3 ] && exit 1; sleep 30; done
       - name: Assemble outputs
         if: always()
         run: |
