@@ -129,7 +129,9 @@ jobs:
           cd litertdemo
           APK=$(find app/build/outputs/apk -name '*.apk' | head -1)
           echo "APK: $APK"
-          aapt2 dump badging "$APK" | grep -E "^package: name='com\.mi\.litertdemo\.fork'" && echo "OK: package name is com.mi.litertdemo.fork" || { echo "ERROR: package name is NOT com.mi.litertdemo.fork"; exit 1; }
+          AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | head -1)
+          echo "Using aapt2: $AAPT2"
+          "$AAPT2" dump badging "$APK" | grep -E "^package: name='com\.mi\.litertdemo\.fork'" && echo "OK: package name is com.mi.litertdemo.fork" || { echo "ERROR: package name is NOT com.mi.litertdemo.fork"; exit 1; }
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
