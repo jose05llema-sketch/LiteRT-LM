@@ -89,11 +89,11 @@ jobs:
           gradle-version: '8.7'
       - name: Assemble Debug APK
         run: |
-          cd LiteRT-LM/litertdemo
+          cd litertdemo
           gradle assembleDebug --no-daemon
       - name: Verify APK contents
         run: |
-          cd LiteRT-LM/litertdemo
+          cd litertdemo
           APK=$(find app/build/outputs/apk -name '*.apk' | head -1)
           echo "APK: $APK"
           unzip -l "$APK"
@@ -131,4 +131,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: litertdemo-apk
-          path: LiteRT-LM/litertdemo/app/build/outputs/apk/debug/*.apk
+          path: litertdemo/app/build/outputs/apk/debug/*.apk
