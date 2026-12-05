@@ -74,16 +74,16 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: android-arm64-build
-          path: LiteRT-LM/artifacts
+          path: artifacts
       - name: Prepare litertdemo with artifacts
         run: |
           cd LiteRT-LM/litertdemo
           mkdir -p app/libs
           mkdir -p app/src/main/jniLibs/arm64-v8a
           # Copy ONLY the Kotlin API JAR (litertlm-android.jar), NOT litertlm_native.jar
-          cp ../artifacts/litertlm-android.jar app/libs/
+          cp ../../artifacts/litertlm-android.jar app/libs/
           # Copy the JNI library (skip litert_lm_main, keep liblitertlm_jni.so)
-          cp ../artifacts/lib/arm64-v8a/liblitertlm_jni.so app/src/main/jniLibs/arm64-v8a/
+          cp ../../artifacts/lib/arm64-v8a/liblitertlm_jni.so app/src/main/jniLibs/arm64-v8a/
           ls -l app/libs/ app/src/main/jniLibs/arm64-v8a/
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
