@@ -60,3 +60,71 @@ jobs:
         with:
           name: android-arm64-build
           path: out/
+
+  assemble-apk:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout litertdemo (no LFS needed)
+        uses: actions/checkout@v4
+        with:
+          path: LiteRT-LM
+      - name: Download native artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: android-arm64-build
+          path: artifacts
+      - name: Prepare litertdemo with artifacts
+        run: |
+          cd LiteRT-LM/litertdemo
+          mkdir -p app/libs
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          # Copy JARs (Kotlin API + native JNI bindings)
+          cp artifacts/*.jar app/libs/
+          # Copy the JNI library (skip litert_lm_main, keep liblitertlm_jni.so)
+          cp artifacts/lib/arm64-v8a/liblitertlm_jni.so app/src/main/jniLibs/arm64-v8a/
+          ls -l app/libs/ app/src/main/jniLibs/arm64-v8a/
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Assemble Debug APK
+        run: |
+          cd LiteRT-LM/litertdemo
+          gradle assembleDebug --no-daemon
+      - name: Verify APK contents
+        run: |
+          cd LiteRT-LM/litertdemo
+          APK=$(find app/build/outputs/apk -name '*.apk' | head -1)
+          echo "APK: $APK"
+          unzip -l "$APK"
+          # Verify JNI library SHA256 matches
+          mkdir -p /tmp/apk-check
+          unzip -q "$APK" 'lib/arm64-v8a/liblitertlm_jni.so' -d /tmp/apk-check
+          APK_SHA=$(sha256sum /tmp/apk-check/lib/arm64-v8a/liblitertlm_jni.so | cut -d' ' -f1)
+          ARTIFACT_SHA=$(sha256sum artifacts/lib/arm64-v8a/liblitertlm_jni.so | cut -d' ' -f1)
+          echo "APK JNI SHA256: $APK_SHA"
+          echo "Artifact JNI SHA256: $ARTIFACT_SHA"
+          if [ "$APK_SHA" != "$ARTIFACT_SHA" ]; then
+            echo "ERROR: JNI library SHA256 mismatch!"
+            exit 1
+          fi
+          # Verify no Google AAR classes (litertlm-android package)
+          mkdir -p /tmp/apk-classes
+          unzip -q "$APK" 'classes*.dex' -d /tmp/apk-classes
+          if grep -r "com.google.ai.edge.litertlm" /tmp/apk-classes 2>/dev/null; then
+            echo "ERROR: Found Google litertlm-android classes in APK!"
+            exit 1
+          fi
+          # Run audit script if exists
+          if [ -f ~/audit.sh ]; then
+            ~/audit.sh "$APK"
+          else
+            echo "audit.sh not found, skipping"
+          fi
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: litertdemo-apk
+          path: LiteRT-LM/litertdemo/app/build/outputs/apk/debug/*.apk

@@ -1,0 +1,23 @@
+plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
+android {
+  namespace = "com.mi.litertdemo"
+  compileSdk = 35
+  defaultConfig {
+    applicationId = "com.mi.litertdemo"
+    minSdk = 24
+    targetSdk = 35
+    versionCode = 1
+    versionName = "0.1"
+    ndk { abiFilters += "arm64-v8a" }
+  }
+  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+}
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+dependencies {
+  // LiteRT from Google Maven (required runtime deps; fork provides litertlm-native via local JARs)
+  implementation("com.google.ai.edge.litert:litert:2.4.0")
+  implementation("com.google.ai.edge.litert:litert-gpu:2.4.0")
+  // Fork's native JARs: Kotlin API + native JNI bindings (built in prior job, copied to app/libs)
+  implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
+  implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+}
