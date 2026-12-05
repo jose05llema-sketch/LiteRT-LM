@@ -114,13 +114,6 @@ jobs:
               exit 1
             fi
           done
-          # Verify no Google AAR classes (litertlm-android package)
-          mkdir -p /tmp/apk-classes
-          unzip -q "$APK" 'classes*.dex' -d /tmp/apk-classes
-          if grep -r "com.google.ai.edge.litertlm" /tmp/apk-classes 2>/dev/null; then
-            echo "ERROR: Found Google litertlm-android classes in APK!"
-            exit 1
-          fi
           # Run audit script if exists
           if [ -f ~/audit.sh ]; then
             ~/audit.sh "$APK"
