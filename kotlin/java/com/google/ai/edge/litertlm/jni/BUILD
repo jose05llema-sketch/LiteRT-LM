@@ -25,6 +25,7 @@ cc_binary(
     name = "litertlm_jni",
     srcs = ["litertlm.cc"],
     linkshared = 1,
+    linkopts = ["-Wl,--gc-sections", "-Wl,--exclude-libs,ALL"],
     deps = [
         ":jni_utils",
         "@com_google_absl//absl/base:core_headers",
