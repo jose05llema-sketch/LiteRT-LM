@@ -74,7 +74,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: android-arm64-build
-          path: artifacts
+          path: LiteRT-LM/artifacts
       - name: Prepare litertdemo with artifacts
         run: |
           cd LiteRT-LM/litertdemo
