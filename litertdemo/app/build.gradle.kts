@@ -29,5 +29,10 @@ dependencies {
   implementation("com.google.ai.edge.litert:litert-gpu:2.4.0")
   // Fork's native JARs: Kotlin API + native JNI bindings (built in prior job, copied to app/libs)
   implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
+  // Dependencies required by the fork's JAR (liblitertlm-android.jar):
+  // - kotlin-reflect 2.4.21: Tool.kt uses kotlin.reflect.full.functions (KClass, KFunction, KParameter, KType)
+  // - gson 2.14.0: Config.kt and Tool.kt use com.google.gson.*
+  implementation("org.jetbrains.kotlin:kotlin-reflect:2.4.21")
+  implementation("com.google.code.gson:gson:2.14.0")
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 }
