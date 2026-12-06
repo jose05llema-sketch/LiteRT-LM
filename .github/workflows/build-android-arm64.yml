@@ -1,5 +1,9 @@
 name: Build-Android-ARM64
 on:
+  push:
+    paths:
+      - "litertdemo/**"
+      - ".github/workflows/build-android-arm64.yml"
   workflow_dispatch:
 permissions:
   contents: read
