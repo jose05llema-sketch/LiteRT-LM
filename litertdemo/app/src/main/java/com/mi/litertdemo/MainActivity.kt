@@ -21,6 +21,8 @@ import com.google.ai.edge.litertlm.ToolSet
 import com.google.ai.edge.litertlm.tool
 import kotlinx.coroutines.*
 import java.io.File
+import java.io.FileInputStream
+import java.io.RandomAccessFile
 
 class DeviceTools(private val act: Activity, private val onCall: (String) -> Unit) : ToolSet {
   @Tool(description = "Get the current battery temperature of the phone in Celsius.")
@@ -49,6 +51,52 @@ class MainActivity : Activity() {
     ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10.0
   private fun pssMb() = Debug.MemoryInfo().also { Debug.getMemoryInfo(it) }.totalPss / 1024
 
+  private fun diagnoseModelFile(path: String) {
+    val f = File(path)
+    val tag = "LITERT"
+    // 1. exists, canRead, length
+    try {
+      say("DIAG: exists=${f.exists()} canRead=${f.canRead()} length=${f.length()} bytes")
+      Log.i(tag, "DIAG: exists=${f.exists()} canRead=${f.canRead()} length=${f.length()} bytes")
+    } catch (t: Throwable) {
+      say("DIAG step 1 ERROR: $t")
+      Log.e(tag, "DIAG step 1", t)
+    }
+    // 2. First 16 bytes via FileInputStream
+    try {
+      FileInputStream(f).use { fis ->
+        val buf = ByteArray(16)
+        val read = fis.read(buf)
+        val hex = buf.take(read).joinToString(" ") { "%02X".format(it) }
+        say("DIAG first16: $hex")
+        Log.i(tag, "DIAG first16: $hex")
+      }
+    } catch (t: Throwable) {
+      say("DIAG step 2 ERROR: $t")
+      Log.e(tag, "DIAG step 2", t)
+    }
+    // 3. Middle 16 bytes via RandomAccessFile
+    try {
+      RandomAccessFile(f, "r").use { raf ->
+        val len = raf.length()
+        if (len >= 16) {
+          raf.seek(len / 2)
+          val buf = ByteArray(16)
+          val read = raf.read(buf)
+          val hex = buf.take(read).joinToString(" ") { "%02X".format(it) }
+          say("DIAG mid16: $hex")
+          Log.i(tag, "DIAG mid16: $hex")
+        } else {
+          say("DIAG mid16: file too small (${len} bytes)")
+          Log.i(tag, "DIAG mid16: file too small (${len} bytes)")
+        }
+      }
+    } catch (t: Throwable) {
+      say("DIAG step 3 ERROR: $t")
+      Log.e(tag, "DIAG step 3", t)
+    }
+  }
+
   override fun onCreate(b: Bundle?) {
     super.onCreate(b)
     intent.getStringExtra("bench")?.let { m -> window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); scope.launch { Bench.run(this@MainActivity, m); runOnUiThread { finish() } }; return }
@@ -66,6 +114,7 @@ class MainActivity : Activity() {
       try {
         val path = File(getExternalFilesDir(null), "gemma-4-E2B-it.litertlm").path
         say("Cargando $path (${if (gpu.isChecked) "GPU" else "CPU"})")
+        diagnoseModelFile(path)
         val t0 = SystemClock.elapsedRealtime()
         val e = Engine(EngineConfig(modelPath = path, backend = if (gpu.isChecked) Backend.GPU() else Backend.CPU()))
         e.initialize()

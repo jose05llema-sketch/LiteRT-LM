@@ -9,11 +9,51 @@ import android.os.SystemClock
 import android.util.Log
 import com.google.ai.edge.litertlm.*
 import java.io.File
+import java.io.FileInputStream
+import java.io.RandomAccessFile
 
 object Bench {
   private fun batt(a: Activity) = (a.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
     ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10.0
   private fun pss() = Debug.MemoryInfo().also { Debug.getMemoryInfo(it) }.totalPss / 1024
+
+  private fun diagnoseModelFile(path: String, tag: String) {
+    val f = File(path)
+    // 1. exists, canRead, length
+    try {
+      Log.i(tag, "DIAG: exists=${f.exists()} canRead=${f.canRead()} length=${f.length()} bytes")
+    } catch (t: Throwable) {
+      Log.e(tag, "DIAG step 1", t)
+    }
+    // 2. First 16 bytes via FileInputStream
+    try {
+      FileInputStream(f).use { fis ->
+        val buf = ByteArray(16)
+        val read = fis.read(buf)
+        val hex = buf.take(read).joinToString(" ") { "%02X".format(it) }
+        Log.i(tag, "DIAG first16: $hex")
+      }
+    } catch (t: Throwable) {
+      Log.e(tag, "DIAG step 2", t)
+    }
+    // 3. Middle 16 bytes via RandomAccessFile
+    try {
+      RandomAccessFile(f, "r").use { raf ->
+        val len = raf.length()
+        if (len >= 16) {
+          raf.seek(len / 2)
+          val buf = ByteArray(16)
+          val read = raf.read(buf)
+          val hex = buf.take(read).joinToString(" ") { "%02X".format(it) }
+          Log.i(tag, "DIAG mid16: $hex")
+        } else {
+          Log.i(tag, "DIAG mid16: file too small (${len} bytes)")
+        }
+      }
+    } catch (t: Throwable) {
+      Log.e(tag, "DIAG step 3", t)
+    }
+  }
 
   @OptIn(ExperimentalApi::class)
   suspend fun run(a: Activity, mode: String) {
@@ -23,6 +63,7 @@ object Bench {
       val path = File(a.getExternalFilesDir(null), "gemma-4-E2B-it.litertlm").path
       val backend = if (mode == "gpu") Backend.GPU() else Backend.CPU()
       Log.i(tag, "START backend=$mode pss=${pss()}MB bat=${batt(a)}C")
+      diagnoseModelFile(path, tag)
       val t0 = SystemClock.elapsedRealtime()
       Engine(EngineConfig(modelPath = path, backend = backend)).use { e ->
         e.initialize()
