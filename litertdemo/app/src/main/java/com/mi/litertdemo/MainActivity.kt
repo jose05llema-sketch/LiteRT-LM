@@ -113,6 +113,10 @@ class MainActivity : Activity() {
     load.setOnClickListener { scope.launch {
       try {
         val path = File(getExternalFilesDir(null), "gemma-4-E2B-it.litertlm").path
+        val oldConv = conv; val oldEngine = engine
+        conv = null; engine = null
+        runCatching { oldConv?.close() }
+        runCatching { oldEngine?.close() }
         say("Cargando $path (${if (gpu.isChecked) "GPU" else "CPU"})")
         diagnoseModelFile(path)
         val t0 = SystemClock.elapsedRealtime()
